@@ -1,0 +1,89 @@
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+.backLink {
+  display: inline-block;
+  margin-bottom: 24px;
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.detailCard {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  padding: 32px;
+}
+
+.title {
+  margin-top: 0;
+  font-size: 2.25rem;
+  color: #111827;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  margin: 24px 0;
+  font-size: 1.1rem;
+  color: #374151;
+}
+
+.price {
+  color: #15803d;
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.description {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.description h3 {
+  margin-top: 0;
+  font-size: 1.4rem;
+}
+
+/* Skeleton */
+.skeletonHeader {
+  height: 2.8rem;
+  width: 75%;
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: loading 1.6s infinite;
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+.skeletonLine {
+  height: 1.2rem;
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: loading 1.6s infinite;
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+
+.errorCard {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 32px;
+  text-align: center;
+}
+
+@keyframes loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

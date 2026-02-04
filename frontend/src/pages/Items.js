@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useData } from '../state/DataContext';
 import { Link } from 'react-router-dom';
+import styles from './Items.module.css'; // ← we'll use CSS module
 
 function Items() {
   const { items, meta, loading, error, fetchItems } = useData();
@@ -8,18 +9,17 @@ function Items() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
-  // Fetch data when page or search term changes
   useEffect(() => {
     fetchItems({
       page,
       limit: 20,
-      q: search,
+      q: search.trim(),
     });
   }, [page, search, fetchItems]);
 
-  const handleSearchSubmit = (e) => {
+  const handleSearch = (e) => {
     e.preventDefault();
-    setPage(1); // reset to first page when searching
+    setPage(1);
   };
 
   const handlePrevious = () => {
@@ -31,122 +31,118 @@ function Items() {
   };
 
   return (
-    <div style={{ padding: '20px', maxWidth: '900px', margin: '0 auto' }}>
-      <h1>Items</h1>
+    <div className={styles.container}>
+      <header className={styles.header}>
+        <h1>Marketplace Items</h1>
+      </header>
 
-      {/* Search */}
-      <form
-        onSubmit={handleSearchSubmit}
-        style={{ marginBottom: '24px', display: 'flex', gap: '12px' }}
-      >
+      <form className={styles.searchForm} onSubmit={handleSearch}>
         <input
-          type="text"
+          type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name (e.g. laptop, chair)..."
-          style={{
-            flex: 1,
-            padding: '10px',
-            fontSize: '16px',
-            borderRadius: '4px',
-            border: '1px solid #ccc',
-          }}
+          placeholder="Search items (laptop, chair, phone...)"
+          aria-label="Search items"
+          className={styles.searchInput}
+          disabled={loading}
         />
         <button
           type="submit"
           disabled={loading}
-          style={{
-            padding: '10px 20px',
-            fontSize: '16px',
-            backgroundColor: '#0066cc',
-            color: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: 'pointer',
-          }}
+          className={styles.searchButton}
+          aria-label="Submit search"
         >
-          Search
+          {loading ? 'Searching...' : 'Search'}
         </button>
       </form>
 
-      {/* Loading / Error / Empty states */}
-      {loading && <p>Loading items...</p>}
-      {error && <p style={{ color: 'crimson' }}>Error: {error}</p>}
-      {!loading && !error && items.length === 0 && <p>No items found.</p>}
+      {error && (
+        <div className={styles.errorMessage} role="alert">
+          {error}
+        </div>
+      )}
 
-      {/* List */}
-      {!loading && items.length > 0 && (
+      {loading && !items.length && <SkeletonList />}
+
+      {!loading && !error && items.length === 0 && (
+        <div className={styles.emptyState}>
+          <p>No items found matching "{search || 'your search'}".</p>
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setPage(1);
+              }}
+              className={styles.clearButton}
+            >
+              Clear search
+            </button>
+          )}
+        </div>
+      )}
+
+      {items.length > 0 && (
         <>
-          <ul style={{ listStyle: 'none', padding: 0 }}>
+          <ul className={styles.itemList} aria-live="polite">
             {items.map((item) => (
-              <li
-                key={item.id}
-                style={{
-                  padding: '12px 0',
-                  borderBottom: '1px solid #eee',
-                }}
-              >
-                <Link
-                  to={`/items/${item.id}`}
-                  style={{ textDecoration: 'none', color: '#0066cc', fontSize: '18px' }}
-                >
-                  {item.name}
+              <li key={item.id} className={styles.itemCard}>
+                <Link to={`/items/${item.id}`} className={styles.itemLink}>
+                  <div className={styles.itemName}>{item.name}</div>
+                  <div className={styles.itemMeta}>
+                    <span className={styles.category}>{item.category}</span>
+                    <span className={styles.price}>
+                      ₦{item.price.toLocaleString()}
+                    </span>
+                  </div>
                 </Link>
-                <div style={{ color: '#555', fontSize: '14px', marginTop: '4px' }}>
-                  {item.category} • ₦{item.price.toLocaleString()}
-                </div>
               </li>
             ))}
           </ul>
 
-          {/* Pagination controls */}
           {meta && (
-            <div
-              style={{
-                marginTop: '32px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '16px',
-              }}
-            >
+            <nav className={styles.pagination} aria-label="Pagination">
               <button
                 onClick={handlePrevious}
                 disabled={page === 1 || loading}
-                style={{
-                  padding: '10px 20px',
-                  minWidth: '100px',
-                  opacity: page === 1 || loading ? 0.5 : 1,
-                  cursor: page === 1 || loading ? 'not-allowed' : 'pointer',
-                }}
+                className={styles.pageButton}
+                aria-label="Previous page"
               >
                 ← Previous
               </button>
 
-              <div style={{ textAlign: 'center' }}>
+              <div className={styles.pageInfo}>
                 Page <strong>{meta.currentPage}</strong> of{' '}
-                <strong>{meta.totalPages}</strong> &nbsp;|&nbsp;{' '}
-                {meta.totalItems} items total
+                <strong>{meta.totalPages}</strong> • {meta.totalItems} items
               </div>
 
               <button
                 onClick={handleNext}
                 disabled={!meta.hasNext || loading}
-                style={{
-                  padding: '10px 20px',
-                  minWidth: '100px',
-                  opacity: !meta.hasNext || loading ? 0.5 : 1,
-                  cursor: !meta.hasNext || loading ? 'not-allowed' : 'pointer',
-                }}
+                className={styles.pageButton}
+                aria-label="Next page"
               >
                 Next →
               </button>
-            </div>
+            </nav>
           )}
         </>
       )}
     </div>
+  );
+}
+
+// Simple skeleton loader
+function SkeletonList() {
+  return (
+    <ul className={styles.itemList}>
+      {[...Array(6)].map((_, i) => (
+        <li key={i} className={`${styles.itemCard} ${styles.skeleton}`}>
+          <div className={styles.skeletonName} />
+          <div className={styles.skeletonMeta} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
