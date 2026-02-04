@@ -2,7 +2,7 @@ const request = require('supertest');
 const express = require('express');
 const itemsRouter = require('../src/routes/items');
 
-// Mock fs.promises so no real file is touched
+// Mock fs.promises
 jest.mock('fs', () => ({
   promises: {
     readFile: jest.fn(),
@@ -29,9 +29,11 @@ describe('Items Routes', () => {
     app.use(express.json());
     app.use('/api/items', itemsRouter);
 
-    // Error handler (needed for error-path tests)
+    // ✅ FIXED ERROR HANDLER
     app.use((err, req, res, next) => {
-      res.status(500).json({ message: 'Internal Server Error' });
+      res.status(err.status || 500).json({
+        message: err.message || 'Internal Server Error',
+      });
     });
 
     fs.readFile.mockResolvedValue(JSON.stringify(mockItems));
@@ -45,7 +47,6 @@ describe('Items Routes', () => {
   describe('GET /api/items', () => {
     it('returns all items', async () => {
       const res = await request(app).get('/api/items');
-
       expect(res.status).toBe(200);
       expect(res.body).toHaveLength(5);
     });
@@ -72,7 +73,6 @@ describe('Items Routes', () => {
       fs.readFile.mockRejectedValueOnce(new Error('Read error'));
 
       const res = await request(app).get('/api/items');
-
       expect(res.status).toBe(500);
     });
   });
@@ -80,7 +80,6 @@ describe('Items Routes', () => {
   describe('GET /api/items/:id', () => {
     it('returns item by id', async () => {
       const res = await request(app).get('/api/items/1');
-
       expect(res.status).toBe(200);
       expect(res.body.name).toBe('Laptop Pro');
     });
@@ -96,7 +95,6 @@ describe('Items Routes', () => {
       fs.readFile.mockRejectedValueOnce(new Error('Boom'));
 
       const res = await request(app).get('/api/items/1');
-
       expect(res.status).toBe(500);
     });
   });

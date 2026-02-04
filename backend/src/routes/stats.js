@@ -1,45 +1,54 @@
 const express = require('express');
-const fs = require('fs');
-const fsp = fs.promises;
+const fs = require('fs').promises;          // ← consistent with items.js
 const path = require('path');
 
 const router = express.Router();
+const DATA_PATH = path.join(__dirname, '../../data/items.json');
 
-const DATA_PATH = path.join(process.cwd(), 'data', 'items.json');
-
+// In-memory cache
 let cachedStats = null;
-let cacheValid = false;
+let lastMtimeMs = 0;  // We'll compare against this
 
-function computeStats(items) {
-  return {
-    total: items.length,
-    averagePrice:
-      items.length === 0
-        ? 0
-        : items.reduce((acc, cur) => acc + cur.price, 0) / items.length,
-  };
-}
-
-// Watch safely
-if (fs.existsSync(DATA_PATH)) {
-  fs.watch(DATA_PATH, () => {
-    cacheValid = false;
-  });
-}
-
-router.get('/', async (req, res, next) => {
+// Helper: Get stats, recompute only if file changed
+async function computeOrGetStats() {
   try {
-    if (cacheValid && cachedStats) {
-      return res.json(cachedStats);
+    // Cheap stat check first
+    const fileStats = await fs.stat(DATA_PATH);
+    const currentMtimeMs = fileStats.mtimeMs;
+
+    // Recompute only if file is newer or cache is empty
+    if (!cachedStats || currentMtimeMs > lastMtimeMs) {
+      const raw = await fs.readFile(DATA_PATH, 'utf8');
+      const items = JSON.parse(raw);
+
+      // Handle empty array safely
+      const total = items.length;
+      const sum = items.reduce((acc, cur) => acc + cur.price, 0);
+      const averagePrice = total > 0 ? sum / total : 0;
+
+      cachedStats = {
+        total,
+        averagePrice: Number(averagePrice.toFixed(2)), // ← nicer output, optional
+      };
+
+      lastMtimeMs = currentMtimeMs;
     }
 
-    const raw = await fsp.readFile(DATA_PATH, 'utf-8');
-    const items = JSON.parse(raw);
+    return cachedStats;
+  } catch (err) {
+    // Wrap error for better handling
+    const error = new Error('Failed to load or compute stats');
+    error.status = 500;
+    error.originalError = err;
+    throw error;
+  }
+}
 
-    cachedStats = computeStats(items);
-    cacheValid = true;
-
-    res.json(cachedStats);
+// GET /api/stats
+router.get('/', async (req, res, next) => {
+  try {
+    const stats = await computeOrGetStats();
+    res.json(stats);
   } catch (err) {
     next(err);
   }
